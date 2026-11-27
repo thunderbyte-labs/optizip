@@ -50,10 +50,7 @@ def test_conv1d_native_targets() -> None:
 
 def test_stage_a_encoder_matches_exp2_targets() -> None:
     validation = _load_validation()
-    stage_a = ROOT / "stage_a"
-    if str(stage_a) not in sys.path:
-        sys.path.insert(0, str(stage_a))
-    from hierarchical import HierarchicalEncoder
+    from optizip.compression import HierarchicalEncoder
 
     for n_blocks, target in enumerate(
         validation.compute_valid_conv1d_targets(1000), start=1

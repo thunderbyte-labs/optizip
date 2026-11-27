@@ -18,11 +18,13 @@ import torch
 import torch.nn as nn
 
 ROOT = Path(__file__).resolve().parents[2]
+SRC = ROOT / "src"
 STAGE_A = ROOT / "stage_a"
-if str(STAGE_A) not in sys.path:
-    sys.path.insert(0, str(STAGE_A))
+for _path in (ROOT, SRC, STAGE_A):
+    if str(_path) not in sys.path:
+        sys.path.insert(0, str(_path))
 
-import hierarchical as H  # noqa: E402
+import optizip.compression as H  # noqa: E402
 from config import build_argparser  # noqa: E402
 from data import JsonlTextDataset, TokenChunkDataset, collate  # noqa: E402
 from eval import build_prefix  # noqa: E402
