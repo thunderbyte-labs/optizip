@@ -1,4 +1,10 @@
 *.egg-info/
 *.pyc
+__pycache__/
+.pytest_cache/
+.ruff_cache/
 checkpoints
 .venv*
+artifacts/
+stage_a/outputs/
+stage_a/logs/
