@@ -48,6 +48,8 @@ def load_backbone(
     device: str = "cuda:0",
     dequantize: bool = True,
     trust_remote_code: bool = True,
+    attn_implementation: str = "auto",
+    strip_quant: bool = True,
 ):
     """Load a frozen Qwen3.5 conditional-generation backbone."""
     from transformers import CompressedTensorsConfig, Qwen3_5ForConditionalGeneration
@@ -59,12 +61,14 @@ def load_backbone(
         low_cpu_mem_usage=True,
         trust_remote_code=trust_remote_code,
     )
+    if attn_implementation and attn_implementation != "auto":
+        kwargs["attn_implementation"] = attn_implementation
     if dequantize:
         kwargs["quantization_config"] = CompressedTensorsConfig(run_compressed=False)
 
     model = Qwen3_5ForConditionalGeneration.from_pretrained(model_path, **kwargs)
     model.eval()
-    n_stripped = strip_quant_wrappers(model)
+    n_stripped = strip_quant_wrappers(model) if strip_quant else 0
     if n_stripped:
         print(f"[wrapper] wrappers quantifiés retirés: {n_stripped}")
     for parameter in model.parameters():
@@ -84,9 +88,13 @@ class QwenPrefixLM(nn.Module):
         self,
         backbone,
         n_blocks: int = 3,
+        kernel_size: int = 5,
         mid_channels: int | None = None,
-        use_separator: bool = True,
+        norm_groups: int = 1,
         use_projector: bool = True,
+        projector_mid: int | None = None,
+        use_separator: bool = True,
+        prefix_dtype: torch.dtype | None = None,
         gradient_checkpointing: bool = False,
     ) -> None:
         super().__init__()
@@ -99,12 +107,15 @@ class QwenPrefixLM(nn.Module):
         self.hidden = backbone.config.text_config.hidden_size
 
         device = self.embed_tokens.weight.device
-        dtype = self.embed_tokens.weight.dtype
+        dtype = prefix_dtype or self.embed_tokens.weight.dtype
         self.compressor = HierarchicalPrefix(
             hidden=self.hidden,
             n_blocks=n_blocks,
+            kernel_size=kernel_size,
             mid_channels=mid_channels,
+            norm_groups=norm_groups,
             use_projector=use_projector,
+            projector_mid=projector_mid,
             use_separator=use_separator,
             dtype=dtype,
             device=device,
@@ -121,8 +132,12 @@ class QwenPrefixLM(nn.Module):
         return self.compressor
 
     # ------------------------------------------------------------------ utils
-    def assert_backbone_frozen(self) -> None:
-        trainable = [name for name, p in self.backbone.named_parameters() if p.requires_grad]
+    def assert_backbone_frozen(self, allowed_prefixes: tuple[str, ...] = ("lora_",)) -> None:
+        trainable = [
+            name
+            for name, p in self.backbone.named_parameters()
+            if p.requires_grad and not name.startswith(allowed_prefixes)
+        ]
         if trainable:
             raise RuntimeError(f"backbone non gelé: {trainable[:5]}…")
 

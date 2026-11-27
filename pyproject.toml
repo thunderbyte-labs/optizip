@@ -9,4 +9,5 @@ description = "Optical context compression for Qwen"
 requires-python = ">=3.10"
 
 [tool.setuptools.packages.find]
-include = ["models*", "learning*", "inference*", "data*"]
+where = ["src", "."]
+include = ["optizip*", "models*"]
