@@ -26,7 +26,7 @@ for _path in (ROOT, SRC, STAGE_A):
 
 import optizip.compression as H  # noqa: E402
 from config import build_argparser  # noqa: E402
-from data import JsonlTextDataset, TokenChunkDataset, collate  # noqa: E402
+from optizip.data import JsonlTextDataset, TokenChunkDataset, collate  # noqa: E402
 from eval import build_prefix  # noqa: E402
 from wrapper import QwenHierarchicalLM  # noqa: E402
 

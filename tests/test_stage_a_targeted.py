@@ -5,7 +5,7 @@ from __future__ import annotations
 import torch
 
 import optizip.compression as H
-from data import JsonlTextDataset, TokenChunkDataset, collate
+from optizip.data import JsonlTextDataset, TokenChunkDataset, collate
 from wrapper import QwenHierarchicalLM
 
 from tests.golden.cases import CharTokenizer, MockBackbone
