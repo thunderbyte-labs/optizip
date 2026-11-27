@@ -28,7 +28,7 @@ import optizip.compression as H  # noqa: E402
 from config import build_argparser  # noqa: E402
 from optizip.data import JsonlTextDataset, TokenChunkDataset, collate  # noqa: E402
 from eval import build_prefix  # noqa: E402
-from wrapper import QwenHierarchicalLM  # noqa: E402
+from optizip.models import QwenHierarchicalLM  # noqa: E402
 
 FIXTURE = Path(__file__).resolve().parents[1] / "fixtures" / "tiny.jsonl"
 
