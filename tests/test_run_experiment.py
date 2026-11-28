@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -123,3 +124,17 @@ def test_config_manifest_roundtrip() -> None:
     assert restored.eval_modes == config.eval_modes
     assert restored.betas == config.betas
     assert restored.init_components == config.init_components
+
+
+@pytest.mark.parametrize("name", ["prefix_only", "prefix_lora", "capacity_recon"])
+def test_config_files_load(name: str) -> None:
+    path = (
+        Path(__file__).resolve().parents[1]
+        / "experiments"
+        / "03_qwen38_hierarchical"
+        / "configs"
+        / f"{name}.json"
+    )
+    config = RunConfig(**json.loads(path.read_text(encoding="utf-8")))
+    assert config.variant == name
+    assert config.phases

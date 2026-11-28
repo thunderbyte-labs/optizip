@@ -1,6 +1,6 @@
-"""Characterization cases for the pre-refactor Stage A code.
+"""Characterization cases for the pre-refactor prefix-only code.
 
-`capture.py` writes these results to `stage_a_fast.json`.  After the
+`capture.py` writes these results to `prefix_only_fast.json`.  After the
 refactor, the same cases must produce the same values.  Treat the JSON as a
 frozen baseline: only regenerate it when a behavior change is intentional and
 reviewed.

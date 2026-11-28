@@ -1,6 +1,6 @@
 """Reference checks against the vendored bad-autoencoding code.
 
-Only pure modules are imported here, so this test runs in the Stage A env too.
+Only pure modules are imported here, so this test runs in the prefix-only env too.
 """
 
 from __future__ import annotations
@@ -50,7 +50,7 @@ def test_conv1d_native_targets() -> None:
     ]
 
 
-def test_stage_a_encoder_matches_exp2_targets() -> None:
+def test_prefix_only_encoder_matches_exp2_targets() -> None:
     validation = _load_validation()
     from optizip.compression import HierarchicalEncoder
 

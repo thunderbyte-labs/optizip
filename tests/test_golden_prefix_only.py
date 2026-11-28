@@ -9,7 +9,7 @@ import pytest
 
 from tests.golden.cases import build_cases
 
-GOLDEN = Path(__file__).resolve().parent / "golden" / "stage_a_fast.json"
+GOLDEN = Path(__file__).resolve().parent / "golden" / "prefix_only_fast.json"
 
 
 def _compare(actual, expected, path: str) -> None:
@@ -39,7 +39,7 @@ def _compare(actual, expected, path: str) -> None:
         assert actual == expected, f"{path}: {actual!r} != {expected!r}"
 
 
-def test_stage_a_behavior_is_frozen() -> None:
+def test_prefix_only_behavior_is_frozen() -> None:
     assert GOLDEN.exists(), (
         f"missing {GOLDEN}; run `learning/.venv-learning/bin/python tests/golden/capture.py` "
         "on the pre-refactor code"

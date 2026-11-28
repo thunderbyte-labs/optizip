@@ -1,4 +1,6 @@
-# Stage A — Hierarchical Encoder sur Qwen3.8-27B-NVFP4
+> **Nom historique :** Stage A. Variante `prefix_only` de la famille `qwen38_hierarchical`.
+
+# Prefix-only — Hierarchical Encoder sur Qwen3.8-27B-NVFP4
 
 ## Objectif
 Ajouter un **hierarchical encoder** (blocs conv résiduels qui halvent la longueur de séquence) **après les embeddings** et **avant le premier layer** de `unsloth/Qwen3.8-27B-NVFP4`.
@@ -61,7 +63,7 @@ RMSNorm → Linear(5120, 5120) → SiLU → Linear(5120, 5120)
 ### 3. Loss
 Deux options (commencer par la première) :
 - **Continuation CE** (recommandé) : loss uniquement sur les tokens de continuation après le préfixe compressé.
-- Reconstruction (optionnel en Stage A) : CE pour recoller le texte original.
+- Reconstruction (optionnel en Prefix-only) : CE pour recoller le texte original.
 
 ### 4. Données
 - Segments de texte (Wikipedia, FineWiki, ou données internes).
@@ -86,10 +88,10 @@ Deux options (commencer par la première) :
 | Phase | Durée estimée |
 |-------|---------------|
 | Implémentation + debug forward | 0.5 – 1 jour |
-| Stage A (1 epoch sur ~100–500M tokens) | 4 – 12 heures |
+| Prefix-only (1 epoch sur ~100–500M tokens) | 4 – 12 heures |
 | Évaluation complète | 1 – 3 heures |
 
-**Total réaliste pour un premier Stage A utilisable : 1 à 2 jours.**
+**Total réaliste pour un premier Prefix-only utilisable : 1 à 2 jours.**
 
 Le goulot d’étranglement n’est pas le 27B (gelé + NVFP4), mais la qualité des données et le nombre d’itérations nécessaires pour que le hierarchical encodeur apprenne des représentations utiles.
 
@@ -98,11 +100,11 @@ Le goulot d’étranglement n’est pas le 27B (gelé + NVFP4), mais la qualité
 - Garder le même tokenizer et le même chat template que la config vLLM existante.
 - Sauvegarder régulièrement les checkpoints de l’encoder + projector uniquement (très légers).
 
-## Prochaines étapes possibles (hors Stage A)
-- Stage B : LoRA sur les 4–8 premiers layers (possible sur NVFP4 avec kernels adaptés).
+## Prochaines étapes possibles (hors Prefix-only)
+- Prefix + LoRA : LoRA sur les 4–8 premiers layers (possible sur NVFP4 avec kernels adaptés).
 - Fusion / export pour inference pure.
 - Comparaison avec DeepEncoder V2 (OptiZip).
 
 ---
 
-*Fichier généré pour OpenCode — Stage A Hierarchical sur Qwen3.8-27B-NVFP4*
+*Fichier généré pour OpenCode — Prefix-only Hierarchical sur Qwen3.8-27B-NVFP4*

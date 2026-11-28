@@ -1,4 +1,6 @@
-# Plan d'exécution — Stage A : Hierarchical encoder sur Qwen3.8-27B-NVFP4
+> **Nom historique :** Stage A. Plan d'exécution conservé pour l'historique.
+
+# Plan d'exécution — Prefix-only : Hierarchical encoder sur Qwen3.8-27B-NVFP4
 
 > Document de travail pour l'agent Build. Le suivi (estimé vs réel) est tenu dans
 > `STAGE_A_HIERARCHICAL_QWEN38_NVFP4_Progress.md`.
@@ -65,7 +67,7 @@ de `unsloth/Qwen3.8-27B-NVFP4`, plus un **projecteur** 5120 → 5120.
 ## 4. Arborescence
 
 ```
-~/Documents/optizip/stage_a/
+~/Documents/optizip/experiments/03_qwen38_hierarchical/prefix_only/
 ├── spike_load.py          # M0 : charge + forward + mesures
 ├── hierarchical.py        # ResidualConvBlock (port) + HierarchicalEncoder + Projector
 ├── wrapper.py             # QwenHierarchicalLM : gel + forward + generate
@@ -103,7 +105,7 @@ VRAM/temps le permet.
 
 ## 7. Squelettes de code
 
-### `stage_a/hierarchical.py`
+### `experiments/03_qwen38_hierarchical/prefix_only/hierarchical.py`
 
 ```python
 class ResidualConvBlock(nn.Module):           # porté de conv1d_residual.py
@@ -146,7 +148,7 @@ class Projector(nn.Module):
         return self.l2(F.silu(self.l1(self.norm(x))))
 ```
 
-### `stage_a/wrapper.py` (cœur du forward)
+### `experiments/03_qwen38_hierarchical/prefix_only/wrapper.py` (cœur du forward)
 
 ```python
 class QwenHierarchicalLM(nn.Module):
@@ -184,11 +186,11 @@ class QwenHierarchicalLM(nn.Module):
 cd ~/Documents/optizip
 learning/.venv-learning/bin/pip install compressed-tensors
 
-learning/.venv-learning/bin/python stage_a/spike_load.py \
+learning/.venv-learning/bin/python experiments/03_qwen38_hierarchical/prefix_only/spike_load.py \
   --model ~/.cache/huggingface/hub/models--unsloth--Qwen3.8-27B-NVFP4/snapshots/f0b7c9e722f5565102fff8481c99e4d86ae099c7
 
-learning/.venv-learning/bin/python stage_a/train_recon.py --n_blocks 3 --data /shared/articles_part_a.jsonl
-learning/.venv-learning/bin/python stage_a/train_lm.py --n_blocks 3 --data <finewiki.jsonl>
+learning/.venv-learning/bin/python experiments/03_qwen38_hierarchical/prefix_only/train_recon.py --n_blocks 3 --data /shared/articles_part_a.jsonl
+learning/.venv-learning/bin/python experiments/03_qwen38_hierarchical/prefix_only/train_lm.py --n_blocks 3 --data <finewiki.jsonl>
 ```
 
 ## 9. Critères d'acceptation globaux
@@ -216,8 +218,8 @@ learning/.venv-learning/bin/python stage_a/train_lm.py --n_blocks 3 --data <fine
 | Phase | Estimation |
 |---|---|
 | Implémentation + debug forward (M0) | 0,5 j |
-| Stage A warm-up + debug (M1–M2) | 0,5 j |
+| Prefix-only warm-up + debug (M1–M2) | 0,5 j |
 | Run recon + LM (M3–M4) | 4–12 h |
-| **Total premier Stage A utilisable** | **1–2 j** |
+| **Total premier Prefix-only utilisable** | **1–2 j** |
 
 Le suivi réel est dans `STAGE_A_HIERARCHICAL_QWEN38_NVFP4_Progress.md`.

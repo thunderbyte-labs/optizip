@@ -1,4 +1,4 @@
-"""Configuration partagée Stage A."""
+"""Configuration partagée prefix_only (ex-Stage A)."""
 
 from __future__ import annotations
 

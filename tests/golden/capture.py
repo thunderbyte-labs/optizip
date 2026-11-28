@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Capture the current Stage A behavior into `stage_a_fast.json`.
+"""Capture the current prefix-only behavior into `prefix_only_fast.json`.
 
-Run this **before** any refactor, with the Stage A environment:
+Run this **before** any refactor, with the prefix-only environment:
 
     learning/.venv-learning/bin/python tests/golden/capture.py
 """
@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
 
 from tests.golden.cases import build_cases  # noqa: E402
 
-OUTPUT = Path(__file__).resolve().parent / "stage_a_fast.json"
+OUTPUT = Path(__file__).resolve().parent / "prefix_only_fast.json"
 
 
 def main() -> int:

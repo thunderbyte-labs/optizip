@@ -1,9 +1,11 @@
-# Stage B — LoRA sur Qwen3.8-27B-NVFP4 (après Stage A)
+> **Nom historique :** Stage B. Variante `prefix_lora` (préparée, non implémentée).
+
+# Prefix + LoRA — LoRA sur Qwen3.8-27B-NVFP4 (après Prefix-only)
 
 ## Objectif
 Améliorer l’adaptation du décodeur aux représentations produites par le hierarchical encoder, **sans mode hybride**.
 
-- On garde l’encodeur + projector déjà entraînés en Stage A.
+- On garde l’encodeur + projector déjà entraînés en Prefix-only.
 - On ajoute un **LoRA** sur les premiers layers du Qwen3.8-27B.
 - Le backbone reste gelé (poids NVFP4 / BF16 déquantifiés).
 - On continue l’entraînement en CE de continuation.
@@ -23,15 +25,15 @@ But : réduire le gap actuel (hierarchical ~7.82 vs truncation 4.85).
 ## Étapes
 
 ### 1. Chargement
-- Charger le backbone déquantifié (comme en Stage A).
-- Charger le checkpoint Stage A (encoder + projector).
+- Charger le backbone déquantifié (comme en Prefix-only).
+- Charger le checkpoint Prefix-only (encoder + projector).
 - Appliquer le LoRA uniquement sur les layers ciblés.
 - Vérifier que seuls encoder + projector + LoRA ont `requires_grad=True`.
 
 ### 2. Entraînement
-- Loss : CE de continuation (identique à Stage A).
+- Loss : CE de continuation (identique à Prefix-only).
 - Optimiseur : AdamW
-  - LR encoder + projector : 1e-5 à 5e-5 (plus bas qu’en Stage A)
+  - LR encoder + projector : 1e-5 à 5e-5 (plus bas qu’en Prefix-only)
   - LR LoRA : 1e-4
 - Grad-accum : 4–8
 - Durée cible : 2 000–5 000 steps (ou jusqu’à plateau de validation)
@@ -40,7 +42,7 @@ But : réduire le gap actuel (hierarchical ~7.82 vs truncation 4.85).
 Comparer à budget de tokens égal :
 - Hierarchical + LoRA
 - Truncation
-- Hierarchical Stage A (sans LoRA)
+- Hierarchical Prefix-only (sans LoRA)
 - Mean-pool
 - Full context
 
@@ -49,7 +51,7 @@ Comparer à budget de tokens égal :
 - Objectif ambitieux (avec encodeur plus large en parallèle) : se rapprocher de la troncature (~4.85)
 
 ## Notes techniques
-- Le LoRA doit être compatible avec le mode déquantifié (BF16) utilisé en Stage A.
+- Le LoRA doit être compatible avec le mode déquantifié (BF16) utilisé en Prefix-only.
 - Si tu passes par un framework qui supporte le LoRA sur NVFP4 natif (Axolotl, kernels custom, etc.), tu peux aussi tester en mode compressé, mais le chemin déquantifié est plus simple pour commencer.
 - Sauvegarder séparément :
   - encoder + projector
@@ -63,4 +65,4 @@ Comparer à budget de tokens égal :
 
 ---
 
-*Stage B — LoRA après Stage A Hierarchical sur Qwen3.8-27B-NVFP4*
+*Prefix + LoRA — LoRA après Prefix-only Hierarchical sur Qwen3.8-27B-NVFP4*

@@ -1,65 +1,73 @@
-# Stage A — Hierarchical encoder sur Qwen3.8-27B-NVFP4
+# Prefix-only (ex-Stage A)
 
-Encodeur hiérarchique (conv résiduelles, longueur ÷2 par bloc) + projecteur
-5120→5120 insérés entre `embed_tokens` et `layers[0]` de Qwen3.8-27B.
-Le backbone est **gelé** ; seuls l'encodeur, le projecteur et le séparateur sont
-entraînés.
+Encodeur hiérarchique (convs résiduelles, longueur ÷2 par bloc) + projecteur
+5120→5120 + séparateur, insérés entre `embed_tokens` et `layers[0]` de
+Qwen3.8-27B. Le backbone est **gelé** ; seuls ces modules sont entraînés.
 
-## Fichiers
+Le code de production vit désormais dans `src/optizip/` ; ce dossier conserve
+les scripts historiques et les runs.
 
-| Fichier | Rôle |
-|---|---|
-| `hierarchical.py` | `ResidualConvBlock`, `HierarchicalEncoder`, `Projector`, `HierarchicalCompressor` |
-| `wrapper.py` | `load_backbone` (déquantifié) + `QwenHierarchicalLM` (CE de continuation) |
-| `data.py` | streaming JSONL → fenêtres contexte/continuation |
-| `train_lm.py` | entraînement de la CE de continuation contre le LM gelé |
-| `eval.py` | PPL : compressé vs truncation / mean-pool / full |
-| `spike_load.py` | M0 : validation du chargement et du forward |
-| `test_hierarchical.py`, `test_wrapper.py` | tests unitaires (sans le 27B) |
-
-## Environnement
+## Runner unifié (recommandé)
 
 ```bash
-VENV=~/Documents/optizip/learning/.venv-learning   # torch 2.13 cu130, transformers 5.14.1
-bash experiments/03_qwen38_hierarchical/prefix_only/install.sh                            # ajoute compressed-tensors
+python -m optizip.run --preset prefix_only
+# équivalent Python :
+python - <<'PY'
+from optizip.presets import prefix_only
+from optizip.run import run
+run(prefix_only())
+PY
 ```
 
-## Commandes
+Config JSON : `experiments/03_qwen38_hierarchical/configs/prefix_only.json`.
+
+## Scripts historiques (Stage A)
 
 ```bash
-cd ~/Documents/optizip
+VENV=~/Documents/optizip/learning/.venv-learning
 
 # 0. Spike de chargement (go/no-go)
 $VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/spike_load.py --forward-only --seq-len 64
 
-# 1. Test de pipeline (overfit 1 batch, ~50 steps)
+# 1. Test de pipeline (overfit 1 batch)
 $VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/train_lm.py \
   --n-blocks 2 --max-steps 50 --overfit-batches 1 \
   --context-tokens 512 --continuation-tokens 128 \
   --output-dir experiments/03_qwen38_hierarchical/prefix_only/outputs/overfit
 
-# 2. Run court (8x, contexte 2048)
+# 2. Run 8x
 $VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/train_lm.py \
-  --n-blocks 3 --max-steps 500 --context-tokens 2048 --continuation-tokens 256 \
-  --batch-size 1 --grad-accum 8 --gradient-checkpointing \
-  --data /shared/articles_part_a.jsonl \
-  --output-dir experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_short
+  --n-blocks 3 --mid-channels 1024 --max-steps 1000 \
+  --context-tokens 1024 --continuation-tokens 128 \
+  --batch-size 1 --grad-accum 4 --gradient-checkpointing \
+  --data /shared/articles_part_a.jsonl --val-data /shared/articles_part_b.jsonl \
+  --output-dir experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1
 
 # 3. Évaluation vs baselines
-for m in compressor truncation meanpool full; do
-  $VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/eval.py --model <snapshot> --data <val.jsonl> \
-    --mode $m --n-blocks 3 --checkpoint experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_short/compressor_final.pt \
-    --output experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_$m.json
-done
+$VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/eval.py \
+  --model <snapshot> --data /shared/articles_part_b.jsonl --mode all \
+  --n-blocks 3 --mid-channels 1024 \
+  --checkpoint experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/compressor_final.pt \
+  --context-tokens 1024 --continuation-tokens 128 \
+  --max-batches 50 --take 50 \
+  --output experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_run1.json
 ```
+
+## Fichiers historiques
+
+| Fichier | Rôle |
+|---|---|
+| `hierarchical.py` | shim de compatibilité vers `optizip.compression` |
+| `wrapper.py` | shim vers `optizip.models` |
+| `data.py` | shim vers `optizip.data` |
+| `train_lm.py` | entraînement historique (Stage A) |
+| `eval.py` | CLI d'évaluation historique |
+| `spike_load.py` | validation du chargement/forward |
+| `test_*.py` | tests unitaires historiques |
 
 ## Notes
 
-- Le backbone est chargé **déquantifié** (`CompressedTensorsConfig(run_compressed=False)`) :
-  ~54 Go BF16, forward en fallback torch pour GatedDeltaNet. Pas besoin des kernels
-  NVFP4/FP8 de vLLM.
-- À 5120 canaux, un bloc ≈ 210 M params (≈630 M pour 3 blocs). Utiliser
-  `--mid-channels 1024` pour un encodeur bottleneck plus léger.
+- Backbone chargé **déquantifié** (`run_compressed=False`) : ~54 Go BF16.
 - Le projecteur a un skip résiduel et un second Linear initialisé à zéro :
   au départ, le préfixe compressé ≈ les embeddings d'entrée.
-- `--gradient-checkpointing` est recommandé pour le backward à travers les 64 couches.
+- `--gradient-checkpointing` est recommandé pour le backward à travers 64 couches.

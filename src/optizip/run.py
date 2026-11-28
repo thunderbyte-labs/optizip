@@ -298,6 +298,16 @@ def _train_phase(
     logger: _Logger,
     resume_payload: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
+    if phase.max_steps == 0:
+        logger(f"phase {phase.name!r}: max_steps=0, phase skipped")
+        return {
+            "phase": phase.name,
+            "index": phase_index,
+            "steps": 0,
+            "last_loss": None,
+            "val": None,
+        }
+
     policy = TrainablePolicy(
         train_prefix=phase.train_prefix, train_lora=phase.train_lora
     )

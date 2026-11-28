@@ -1,4 +1,6 @@
-# Suivi — Stage A Hierarchical encoder sur Qwen3.8-27B-NVFP4
+> **Nom historique :** Stage A. Journal de progression conservé pour l'historique.
+
+# Suivi — Prefix-only Hierarchical encoder sur Qwen3.8-27B-NVFP4
 
 > Fichier de progression tenu à jour au fil de l'exécution.
 > Plan de référence : `STAGE_A_HIERARCHICAL_QWEN38_NVFP4_PLAN.md`.
@@ -10,7 +12,7 @@
 |---|---|
 | Démarré le | 2026-11-27 01:30 UTC |
 | Dernière mise à jour | 2026-11-27 20:46 UTC |
-| Jalon courant | ✅ Stage A 8× terminé (pipeline + run 1 000 steps + éval) |
+| Jalon courant | ✅ Prefix-only 8× terminé (pipeline + run 1 000 steps + éval) |
 | Statut global | ✅ Terminé pour cette itération |
 
 ## Tableau de progression
@@ -19,7 +21,7 @@
 |---|---|---|---:|---:|---:|---|---|
 | P0 | Audit environnement + rédaction plan | 30 min | 2026-11-27 01:25 | 2026-11-27 01:30 | ~5 min | ✅ | Venv, poids, archi, quant vérifiés |
 | M0.1 | Installer `compressed-tensors` | 10 min | 2026-11-27 01:33 | 2026-11-27 01:36 | ~3 min | ✅ | v0.20.1 installé |
-| M0.2 | Écrire `stage_a/spike_load.py` | 30 min | 2026-11-27 01:31 | 2026-11-27 01:36 | ~5 min | ✅ | Script + requirements + install.sh |
+| M0.2 | Écrire `experiments/03_qwen38_hierarchical/prefix_only/spike_load.py` | 30 min | 2026-11-27 01:31 | 2026-11-27 01:36 | ~5 min | ✅ | Script + requirements + install.sh |
 | M0.3 | Charger le backbone gelé (27B NVFP4) | 30–60 min | 2026-11-27 04:45 | 2026-11-27 04:48 | ~3 min | ✅ | 1er essai 01:37 KO (FP8 sans kernels) ; 2e essai déquantifié OK, 52,7 Gio |
 | M0.4 | Forward `inputs_embeds` + mesures (temps, VRAM) | 15 min | 2026-11-27 04:48 | 2026-11-27 04:49 | ~1 min | ✅ | seq 32 : 1,87 s ; pic 52,77 Gio |
 | M0.5 | Backward via préfixe factice | 15 min | 2026-11-27 04:49 | 2026-11-27 05:18 | ~29 min | ✅ | Correctif wrappers quant ; backward 1,02 s, pic 55,6 Gio |
@@ -83,28 +85,28 @@ l'information récente aussi bien que les 129 derniers tokens bruts.
 | M4b évaluation finale | 30 min | ~7 min | en avance |
 | **Pipeline + run 8× complet** | **1–2 j** | **~4 h** (hors debug) | **très en avance** |
 
-Le jalon « premier Stage A utilisable » est atteint et le premier run 8× complet
+Le jalon « premier Prefix-only utilisable » est atteint et le premier run 8× complet
 est terminé : chargement, gradient, encodeur, entraînement et évaluation
 fonctionnent de bout en bout. Il reste à améliorer la qualité.
 
 ## Run long (M5b) — terminé
 
-- Log : `stage_a/logs/m5b_run1.log`
-- Checkpoints : `stage_a/outputs/lm_8x_run1/` (steps 250/500/750/1000 + final)
-- Éval finale : `stage_a/outputs/eval_run1.json`
+- Log : `experiments/03_qwen38_hierarchical/prefix_only/logs/m5b_run1.log`
+- Checkpoints : `experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/` (steps 250/500/750/1000 + final)
+- Éval finale : `experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_run1.json`
 
 Pour réévaluer :
 
 ```bash
 cd ~/Documents/optizip
-learning/.venv-learning/bin/python stage_a/eval.py \
+learning/.venv-learning/bin/python experiments/03_qwen38_hierarchical/prefix_only/eval.py \
   --model ~/.cache/huggingface/hub/models--unsloth--Qwen3.8-27B-NVFP4/snapshots/f0b7c9e722f5565102fff8481c99e4d86ae099c7 \
   --data /shared/articles_part_b.jsonl --mode all \
   --n-blocks 3 --mid-channels 1024 \
-  --checkpoint stage_a/outputs/lm_8x_run1/compressor_final.pt \
+  --checkpoint experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/compressor_final.pt \
   --context-tokens 1024 --continuation-tokens 128 \
   --max-batches 50 --take 50 \
-  --output stage_a/outputs/eval_run1.json
+  --output experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_run1.json
 ```
 
 ## Prochaines étapes
@@ -129,7 +131,7 @@ learning/.venv-learning/bin/python stage_a/eval.py \
 
 ### 2026-11-27 01:33–01:36 UTC — M0.1 + M0.2 terminés
 - `compressed-tensors` 0.20.1 installé dans le venv.
-- `stage_a/spike_load.py`, `requirements.txt`, `install.sh` écrits.
+- `experiments/03_qwen38_hierarchical/prefix_only/spike_load.py`, `requirements.txt`, `install.sh` écrits.
 
 ### 2026-11-27 01:37 UTC — Premier essai M0 : chargement OK, forward KO
 - Le checkpoint se charge (`run_compressed=True` par défaut) mais le forward
@@ -155,22 +157,22 @@ learning/.venv-learning/bin/python stage_a/eval.py \
   positions utiles (Lp-1 .. fin), soit Lt+1 positions au lieu de Lp+Lt.
 
 ### 2026-11-27 04:45–04:58 UTC — M1 terminé, M2 écrit
-- `stage_a/hierarchical.py` : `ResidualConvBlock` longueur-flexible,
+- `experiments/03_qwen38_hierarchical/prefix_only/hierarchical.py` : `ResidualConvBlock` longueur-flexible,
   `BottleneckResidualConvBlock`, `HierarchicalEncoder`, `Projector`,
   `HierarchicalCompressor`. Test unitaire : longueurs 2048→512/256/128,
   cas impair 1001→126, backward OK, projecteur init identité.
-- `stage_a/wrapper.py` : `load_backbone` (déquantifié) + `QwenHierarchicalLM`
+- `experiments/03_qwen38_hierarchical/prefix_only/wrapper.py` : `load_backbone` (déquantifié) + `QwenHierarchicalLM`
   (backbone gelé, CE de continuation, `loss_from_prefix` pour les baselines).
-- `stage_a/data.py` : streaming JSONL (`text`/`content`/`context_text`) →
+- `experiments/03_qwen38_hierarchical/prefix_only/data.py` : streaming JSONL (`text`/`content`/`context_text`) →
   fenêtres contexte/continuation.
-- `stage_a/train_lm.py`, `stage_a/eval.py`, `stage_a/config.py`.
+- `experiments/03_qwen38_hierarchical/prefix_only/train_lm.py`, `experiments/03_qwen38_hierarchical/prefix_only/eval.py`, `experiments/03_qwen38_hierarchical/prefix_only/config.py`.
 - Note coût : à 5120 canaux, un bloc ≈ 210 M params (conv1 131 M + conv2 79 M),
   soit ≈ 630 M pour 3 blocs + 52 M de projecteur ≈ **682 M entraînables**
   (~1,4 Go BF16). `--mid-channels` permet un bottleneck si besoin.
 - Tests unitaires : `test_hierarchical.py` (longueurs, gradient, projecteur
   identité, bottleneck) et `test_wrapper.py` (backbone factice, loss, baselines)
   passent.
-- `stage_a/README.md` ajouté (commandes et notes).
+- `experiments/03_qwen38_hierarchical/prefix_only/README.md` ajouté (commandes et notes).
 
 ### 2026-11-27 05:15 UTC — M0.5 : backward KO puis cause identifiée
 - Premier backward : `loss.requires_grad=False`.
@@ -199,13 +201,13 @@ learning/.venv-learning/bin/python stage_a/eval.py \
 - 136 349 696 paramètres entraînables ; longueur compressée 65 (4×).
 - Loss d'overfit : 4,06 (step 10) → **3,52** (step 20), PPL 33,6.
 - Débit : **0,54 step/s** (~1,9 s/step) avec gradient checkpointing.
-- Checkpoint : `stage_a/outputs/overfit/compressor_final.pt`.
+- Checkpoint : `experiments/03_qwen38_hierarchical/prefix_only/outputs/overfit/compressor_final.pt`.
 
 ### 2026-11-27 05:05 UTC — M3 lancé (run court 8×)
 - 3 blocs (8×), bottleneck 1024, contexte 1024, continuation 128,
   grad-accum 2, 100 steps, gradient checkpointing.
 - Validation sur `/shared/articles_part_b.jsonl` (fichier distinct).
-- Sortie : `stage_a/outputs/lm_8x_short/`.
+- Sortie : `experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_short/`.
 
 ### 2026-11-27 05:15 UTC — M3/M5 ✅ (run court 8×)
 - 178 305 024 paramètres entraînables ; longueur compressée 129 (8×).
@@ -219,7 +221,7 @@ learning/.venv-learning/bin/python stage_a/eval.py \
 ### 2026-11-27 05:16 UTC — M4 lancé (évaluation comparative)
 - Modes : compressor / truncation / meanpool / full, 50 batches sur part_b,
   même budget de 129 tokens de préfixe (hors `full`).
-- Sortie : `stage_a/outputs/eval_all.json`.
+- Sortie : `experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_all.json`.
 
 ### 2026-11-27 05:20 UTC — M4 ✅ (résultats)
 - full **3,89** | truncation **4,85** | compressor **8,19** | meanpool **9,31**.
@@ -240,7 +242,7 @@ learning/.venv-learning/bin/python stage_a/eval.py \
 - Troncature 4,85 · mean-pool 9,31 · contexte complet 3,89.
 - Le compresseur bat le mean-pool de 16 % mais reste 61 % au-dessus de la
   troncature. Résultat cohérent avec le plateau de validation (~7,7).
-- Sortie : `stage_a/outputs/eval_run1.json`, log `stage_a/logs/m4_eval_run1.log`.
+- Sortie : `experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_run1.json`, log `experiments/03_qwen38_hierarchical/prefix_only/logs/m4_eval_run1.log`.
 
 ## Incidents / décisions
 
