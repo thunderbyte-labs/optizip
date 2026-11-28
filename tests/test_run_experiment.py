@@ -101,6 +101,17 @@ def test_dry_run_writes_manifest_without_checkpoint(tmp_path: Path) -> None:
     assert (result.run_dir / "manifest.json").exists()
 
 
+def test_history_is_recorded(tmp_path: Path) -> None:
+    result = _run(tmp_path, eval_every=1, log_every=1)
+    history = result.metrics["phases"][0]["history"]
+    assert any("eval" in record for record in history)
+    assert any("train_loss" in record for record in history)
+    metrics_path = result.run_dir / "metrics.jsonl"
+    assert metrics_path.exists()
+    lines = metrics_path.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == len(history)
+
+
 def test_lora_is_explicitly_not_implemented(tmp_path: Path) -> None:
     with pytest.raises(NotImplementedError, match="LoRA"):
         _run(tmp_path, lora=True)

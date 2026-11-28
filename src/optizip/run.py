@@ -287,6 +287,12 @@ def _make_scheduler(config: RunConfig, optimizer, total_steps: int):
     return torch.optim.lr_scheduler.LambdaLR(optimizer, lambda _: 1.0)
 
 
+def _record_history(out_dir: Path, history: list[dict[str, Any]], record: dict[str, Any]) -> None:
+    history.append(record)
+    with open(out_dir / "metrics.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
+
+
 def _train_phase(
     model: QwenPrefixLM,
     train_loader,
@@ -306,6 +312,7 @@ def _train_phase(
             "steps": 0,
             "last_loss": None,
             "val": None,
+            "history": [],
         }
 
     policy = TrainablePolicy(
@@ -361,6 +368,7 @@ def _train_phase(
     last_loss = None
     fixed_batches: list[dict] | None = None
     phase_eval = None
+    history: list[dict[str, Any]] = []
     start = time.time()
 
     for epoch in itertools.count(1):
@@ -390,17 +398,29 @@ def _train_phase(
 
             if config.log_every and step % config.log_every == 0:
                 elapsed = time.time() - start
+                record = {
+                    "step": step,
+                    "train_loss": last_loss,
+                    "train_ppl": math.exp(min(last_loss, 20)),
+                    "lr": scheduler.get_last_lr()[0],
+                    "step_per_s": step / max(elapsed, 1e-9),
+                }
+                _record_history(out_dir, history, record)
                 logger(
                     f"step {step}/{phase.max_steps} | loss {last_loss:.4f} "
-                    f"| ppl {math.exp(min(last_loss, 20)):.2f} "
-                    f"| lr {scheduler.get_last_lr()[0]:.2e} "
-                    f"| {step / max(elapsed, 1e-9):.2f} step/s"
+                    f"| ppl {record['train_ppl']:.2f} "
+                    f"| lr {record['lr']:.2e} "
+                    f"| {record['step_per_s']:.2f} step/s"
                 )
 
             if eval_every and step % eval_every == 0:
                 phase_eval = _evaluate(
                     model, val_loader, config, logger, max_batches=config.eval_batches
                 )
+                if phase_eval is not None:
+                    _record_history(
+                        out_dir, history, {"step": step, "eval": phase_eval}
+                    )
 
             if save_every and step % save_every == 0:
                 _save_checkpoint(
@@ -433,17 +453,10 @@ def _train_phase(
                     "steps": step,
                     "last_loss": last_loss,
                     "val": phase_eval,
+                    "history": history,
                 }
 
         logger(f"epoch {epoch} terminé ({step} steps)")
-        if phase.max_steps == 0:
-            return {
-                "phase": phase.name,
-                "index": phase_index,
-                "steps": 0,
-                "last_loss": None,
-                "val": None,
-            }
 
 
 # ---------------------------------------------------------------------------
