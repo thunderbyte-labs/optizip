@@ -19,3 +19,8 @@ test-gpu:
 
 report:
 	$(PY) scripts/report_run.py $(RUN)
+
+compare-ppl:
+	$(PY) scripts/compare_ppl.py \
+		--legacy-log experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/train.log \
+		--metrics experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid2048/metrics.jsonl
