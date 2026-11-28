@@ -1,4 +1,10 @@
 *.egg-info/
 *.pyc
+__pycache__/
+.pytest_cache/
+.ruff_cache/
 checkpoints
 .venv*
+artifacts/
+experiments/03_qwen38_hierarchical/prefix_only/outputs/
+experiments/03_qwen38_hierarchical/prefix_only/logs/

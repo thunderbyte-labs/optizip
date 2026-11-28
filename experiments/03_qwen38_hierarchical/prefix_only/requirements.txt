@@ -1,0 +1,7 @@
+# Stage A — dépendances Python
+# Le venv cible est ~/Documents/optizip/learning/.venv-learning
+# (torch 2.13.0+cu130, transformers 5.14.1 déjà présents).
+compressed-tensors
+# Optionnels (accélération ; pas indispensables, fallback torch natif) :
+# flash-linear-attention
+# causal-conv1d
