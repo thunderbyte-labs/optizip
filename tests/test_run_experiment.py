@@ -161,6 +161,7 @@ def test_config_manifest_roundtrip() -> None:
         ("capacity_recon", "capacity_recon"),
         ("prefix_only_mid2048", "prefix_only"),
         ("prefix_only_mid2048_2000", "prefix_only"),
+        ("prefix_only_mid5120", "prefix_only"),
     ],
 )
 def test_config_files_load(name: str, variant: str) -> None:

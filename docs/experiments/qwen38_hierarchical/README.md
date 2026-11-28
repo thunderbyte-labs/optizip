@@ -99,7 +99,7 @@ charger un encodeur 1024 dans un encodeur 2048.
 ## Comparer les PPL intermédiaires
 
 ```bash
-make compare-ppl     # 1024 (train.log) vs 2048 (metrics.jsonl)
+make compare-ppl     # 1024 (train.log) vs 2048 vs 5120 (metrics.jsonl)
 make backfill-1024   # reconstruit un metrics.jsonl pour le run 1024
 ```
 

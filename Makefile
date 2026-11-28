@@ -22,8 +22,10 @@ report:
 
 compare-ppl:
 	$(PY) scripts/compare_ppl.py \
-		--legacy-log experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/train.log \
-		--metrics experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid2048/metrics.jsonl
+		--column '1024=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/train.log' \
+		--column '2048=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid2048/metrics.jsonl' \
+		--column '5120=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid5120/metrics.jsonl' \
+		--delta-from 1024
 
 backfill-1024:
 	$(PY) scripts/backfill_legacy_metrics.py \

@@ -100,16 +100,41 @@ def compare_ppl(
     candidate: dict[int, float],
 ) -> list[dict[str, float | int | None]]:
     """Return one row per step present in either run."""
-    rows: list[dict[str, float | int | None]] = []
-    for step in sorted(set(baseline) | set(candidate)):
-        left = baseline.get(step)
-        right = candidate.get(step)
-        rows.append(
-            {
-                "step": step,
-                "baseline": left,
-                "candidate": right,
-                "delta": None if left is None or right is None else right - left,
-            }
-        )
+    rows = compare_many({"baseline": baseline, "candidate": candidate})
+    for row in rows:
+        left = row["baseline"]
+        right = row["candidate"]
+        row["delta"] = None if left is None or right is None else right - left
     return rows
+
+
+def compare_many(
+    series: dict[str, dict[int, float]],
+) -> list[dict[str, float | int | None]]:
+    """Return one row per step, with one column per named series."""
+    steps: set[int] = set()
+    for values in series.values():
+        steps.update(values)
+    rows: list[dict[str, float | int | None]] = []
+    for step in sorted(steps):
+        row: dict[str, float | int | None] = {"step": step}
+        for label, values in series.items():
+            row[label] = values.get(step)
+        rows.append(row)
+    return rows
+
+
+def load_ppl_series(path: str | Path) -> dict[int, float]:
+    """Load PPL by step from either a legacy ``train.log`` or ``metrics.jsonl``."""
+    path = Path(path)
+    if not path.exists():
+        return {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith("{"):
+            return compressor_ppl_by_step(load_metrics_history(path))
+        return parse_legacy_train_log(path)
+    return {}
+
