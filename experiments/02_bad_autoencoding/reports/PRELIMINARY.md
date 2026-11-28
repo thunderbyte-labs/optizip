@@ -4,7 +4,7 @@
 
 Date de démarrage : 2026-10-23 00:00 UTC
 Dépôt cible : `thunderbyte-labs/optizip`, branche `main`, commit `f11d2e7`
-Sous-dossier : `projects/bad-autoencoding/`
+Sous-dossier : `experiments/02_bad_autoencoding/`
 
 ---
 
@@ -143,7 +143,7 @@ outputs/report/fig6_per_sample_ecdf.png
 Pour le régénérer manuellement :
 
 ```bash
-cd projects/bad-autoencoding
+cd experiments/02_bad_autoencoding
 DATA_DIR=/home/jules/Documents/bad-autoencoding/data/training/full \
 OUTPUT_ROOT=$PWD/outputs \
 uv run python scripts/reproduce_plan1/make_report.py
@@ -154,7 +154,7 @@ uv run python scripts/reproduce_plan1/make_report.py
 ## 7. Reproductibilité
 
 ```bash
-cd projects/bad-autoencoding
+cd experiments/02_bad_autoencoding
 bash scripts/reproduce_plan1/00_setup_gb10.sh
 bash scripts/reproduce_plan1/01_smoke_vision.sh
 bash scripts/reproduce_plan1/01_smoke_conv1d.sh

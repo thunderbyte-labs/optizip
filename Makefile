@@ -1,5 +1,5 @@
 PY := learning/.venv-learning/bin/python
-EXP2_PY := projects/bad-autoencoding/.venv/bin/python
+EXP2_PY := experiments/02_bad_autoencoding/.venv/bin/python
 
 .PHONY: golden-capture test-fast test-exp2 verify test-gpu
 
@@ -10,7 +10,7 @@ test-fast:
 	$(PY) -m pytest -q -m "not gpu"
 
 test-exp2:
-	cd projects/bad-autoencoding && .venv/bin/python -m pytest -q
+	cd experiments/02_bad_autoencoding && .venv/bin/python -m pytest -q
 
 verify: test-fast test-exp2
 

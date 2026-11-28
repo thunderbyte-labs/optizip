@@ -33,7 +33,7 @@ de `unsloth/Qwen3.8-27B-NVFP4`, plus un **projecteur** 5120 → 5120.
 
 ## 2. Actifs réutilisables
 
-1. `projects/bad-autoencoding/trainers/conv1d_residual.py` → `ResidualConvBlock`
+1. `experiments/02_bad_autoencoding/trainers/conv1d_residual.py` → `ResidualConvBlock`
    (Conv1d k5 s1 → GroupNorm(1) → GELU → Conv1d k3 s2 → GroupNorm ; skip
    `adaptive_avg_pool1d` ; GELU final). À porter en **version longueur flexible**.
 2. `optizip/learning/train_optical_adapter_phase1.py` → pattern d'injection

@@ -10,7 +10,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-VALIDATION = ROOT / "projects" / "bad-autoencoding" / "training" / "validation.py"
+VALIDATION = (
+    ROOT / "experiments" / "02_bad_autoencoding" / "training" / "validation.py"
+)
 
 
 def _load_validation():

@@ -252,7 +252,7 @@ podman run --rm -it \
   -e HIP_VISIBLE_DEVICES=0,1 \
   -e PYTORCH_HIP_ALLOC_CONF=garbage_collection_threshold:0.8 \
   -v /home/jules/data:/data:ro \
-  -v /home/jules/Documents/optizip/projects/bad-autoencoding:/work:ro \
+  -v /home/jules/Documents/optizip/experiments/02_bad_autoencoding:/work:ro \
   -v /home/jules/outputs:/outputs:rw \
   <image> bash
 ```
