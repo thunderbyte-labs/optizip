@@ -16,9 +16,9 @@ reconstruction 1 000 steps, puis continuation 2 000 steps.
 ## Commande
 
 ```bash
-python -m optizip.run --preset capacity_recon
+learning/.venv-learning/bin/python -m optizip.run --preset capacity_recon
 # ou
-python -m optizip.run --config experiments/03_qwen38_hierarchical/configs/capacity_recon.json
+learning/.venv-learning/bin/python -m optizip.run --config experiments/03_qwen38_hierarchical/configs/capacity_recon.json
 ```
 
 ## Notes de lignée

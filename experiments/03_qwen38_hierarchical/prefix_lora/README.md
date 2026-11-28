@@ -33,7 +33,7 @@ sorties bit-identiques au modèle de base** (équivalence d'initialisation).
 ## Commande future
 
 ```bash
-python -m optizip.run --preset prefix_lora \
+learning/.venv-learning/bin/python -m optizip.run --preset prefix_lora \
   --set 'init_from="experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/checkpoint.pt"'
 ```
 

@@ -25,8 +25,8 @@ run(capacity_recon())
 Ou en CLI :
 
 ```bash
-python -m optizip.run --preset prefix_only --dry-run
-python -m optizip.run --config experiments/03_qwen38_hierarchical/configs/prefix_only.json
+learning/.venv-learning/bin/python -m optizip.run --preset prefix_only --dry-run
+learning/.venv-learning/bin/python -m optizip.run --config experiments/03_qwen38_hierarchical/configs/prefix_only.json
 ```
 
 Tous les paramètres sont documentés dans `optizip/train/recipe.py` (`RunConfig`)
@@ -44,7 +44,8 @@ Run 8×, bottleneck 1024, contexte 1024, continuation 128, 1 000 steps :
 | Mean-pool | 9,31 |
 
 Détails et journal : [`prefix_only.md`](prefix_only.md),
-[`progress.md`](progress.md).
+[`progress.md`](progress.md). Vérification de non-régression du refactor sur
+le 27B : [`refactor_verification.md`](refactor_verification.md).
 
 Checkpoints : `prefix_only/outputs/lm_8x_run1/` (format bundle + legacy
 `compressor_final.pt`).

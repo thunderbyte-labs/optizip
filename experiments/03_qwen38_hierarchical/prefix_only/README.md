@@ -10,7 +10,7 @@ les scripts historiques et les runs.
 ## Runner unifié (recommandé)
 
 ```bash
-python -m optizip.run --preset prefix_only
+learning/.venv-learning/bin/python -m optizip.run --preset prefix_only
 # équivalent Python :
 python - <<'PY'
 from optizip.presets import prefix_only
