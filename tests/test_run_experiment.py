@@ -153,8 +153,17 @@ def test_config_manifest_roundtrip() -> None:
     assert restored.init_components == config.init_components
 
 
-@pytest.mark.parametrize("name", ["prefix_only", "prefix_lora", "capacity_recon"])
-def test_config_files_load(name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "variant"),
+    [
+        ("prefix_only", "prefix_only"),
+        ("prefix_lora", "prefix_lora"),
+        ("capacity_recon", "capacity_recon"),
+        ("prefix_only_mid2048", "prefix_only"),
+        ("prefix_only_mid2048_2000", "prefix_only"),
+    ],
+)
+def test_config_files_load(name: str, variant: str) -> None:
     path = (
         Path(__file__).resolve().parents[1]
         / "experiments"
@@ -163,5 +172,5 @@ def test_config_files_load(name: str) -> None:
         / f"{name}.json"
     )
     config = RunConfig(**json.loads(path.read_text(encoding="utf-8")))
-    assert config.variant == name
+    assert config.variant == variant
     assert config.phases
