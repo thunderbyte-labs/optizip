@@ -47,6 +47,63 @@ Détails et journal : [`prefix_only.md`](prefix_only.md),
 [`progress.md`](progress.md). Vérification de non-régression du refactor sur
 le 27B : [`refactor_verification.md`](refactor_verification.md).
 
+## Reprise et extension (2 000 / 3 000 steps)
+
+Le runner supporte `resume_from`. Il recharge les poids du préfixe et le
+`step` depuis un bundle `checkpoint.pt` :
+
+- si le checkpoint a été sauvegardé avec `save_optimizer=True`, l'état AdamW
+  est restauré ;
+- le scheduler est **recréé sur le nouvel horizon** et positionné au step
+  repris (pas de reprise bit-exacte de l'ancien cosine) ;
+- le DataLoader repart du début : il n'y a pas d'état de sampler. Ce n'est donc
+  pas une reprise bit-exacte du flux de données.
+
+Le run `mid_channels=2048` en cours a été lancé avec `save_optimizer=False` :
+sa reprise sera donc « warm » (poids + step, optimiseur neuf). Pour une reprise
+avec l'état optimiseur, utiliser `save_optimizer=True` (défaut du `RunConfig`).
+
+Config prête pour 2 000 steps :
+
+```bash
+learning/.venv-learning/bin/python -m optizip.run \
+  --config experiments/03_qwen38_hierarchical/configs/prefix_only_mid2048_2000.json
+```
+
+Pour 3 000 steps, copier ce JSON et changer `phases[0].max_steps`, `run_name`
+et `output_dir`.
+
+Équivalent Python :
+
+```python
+from dataclasses import replace
+from optizip.presets import prefix_only
+from optizip.train import Phase
+from optizip.run import run
+
+config = replace(
+    prefix_only(),
+    mid_channels=2048,
+    resume_from=".../lm_8x_mid2048/checkpoint.pt",
+    save_optimizer=True,
+    output_dir=".../lm_8x_mid2048_2000",
+    phases=(Phase(name="lm", objective="continuation", max_steps=2000),),
+)
+run(config)
+```
+
+Utiliser le bundle `checkpoint.pt` (il contient le step), pas
+`compressor_final.pt` (format legacy sans step). `strict_spec=True` empêche de
+charger un encodeur 1024 dans un encodeur 2048.
+
+## Comparer les PPL intermédiaires
+
+```bash
+make compare-ppl     # 1024 (train.log) vs 2048 vs 5120 (metrics.jsonl)
+make backfill-1024   # reconstruit un metrics.jsonl pour le run 1024
+```
+
+
 Checkpoints : `prefix_only/outputs/lm_8x_run1/` (format bundle + legacy
 `compressor_final.pt`).
 

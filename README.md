@@ -82,6 +82,7 @@ régénéré dans un commit séparé.
 
 - [`docs/index.md`](docs/index.md)
 - [`docs/conventions.md`](docs/conventions.md)
+- [`docs/tests_report.md`](docs/tests_report.md)
 - [`docs/experiments/qwen38_hierarchical/README.md`](docs/experiments/qwen38_hierarchical/README.md)
 - [`experiments/README.md`](experiments/README.md)
 

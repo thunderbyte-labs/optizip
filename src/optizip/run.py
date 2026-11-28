@@ -274,17 +274,34 @@ def _save_checkpoint(
 # ---------------------------------------------------------------------------
 # training
 # ---------------------------------------------------------------------------
-def _make_scheduler(config: RunConfig, optimizer, total_steps: int):
+def _make_scheduler(config: RunConfig, optimizer, total_steps: int, last_epoch: int = -1):
+    if last_epoch >= 0:
+        for group in optimizer.param_groups:
+            group.setdefault("initial_lr", group["lr"])
     warmup = int(total_steps * config.warmup_ratio)
     if config.schedule == "cosine":
         return get_cosine_schedule_with_warmup(
-            optimizer, num_warmup_steps=warmup, num_training_steps=total_steps
+            optimizer,
+            num_warmup_steps=warmup,
+            num_training_steps=total_steps,
+            last_epoch=last_epoch,
         )
     if config.schedule == "linear":
         return get_linear_schedule_with_warmup(
-            optimizer, num_warmup_steps=warmup, num_training_steps=total_steps
+            optimizer,
+            num_warmup_steps=warmup,
+            num_training_steps=total_steps,
+            last_epoch=last_epoch,
         )
-    return torch.optim.lr_scheduler.LambdaLR(optimizer, lambda _: 1.0)
+    return torch.optim.lr_scheduler.LambdaLR(
+        optimizer, lambda _: 1.0, last_epoch=last_epoch
+    )
+
+
+def _record_history(out_dir: Path, history: list[dict[str, Any]], record: dict[str, Any]) -> None:
+    history.append(record)
+    with open(out_dir / "metrics.jsonl", "a", encoding="utf-8") as fh:
+        fh.write(json.dumps(record) + "\n")
 
 
 def _train_phase(
@@ -306,6 +323,7 @@ def _train_phase(
             "steps": 0,
             "last_loss": None,
             "val": None,
+            "history": [],
         }
 
     policy = TrainablePolicy(
@@ -335,16 +353,29 @@ def _train_phase(
         weight_decay=config.weight_decay,
     )
     total_steps = max(1, phase.max_steps)
-    scheduler = _make_scheduler(config, optimizer, total_steps)
-    step = 0
+    resume_step = (
+        int(resume_payload.get("step", 0))
+        if resume_payload is not None and phase_index == 0
+        else 0
+    )
+    # On an extended run, restart the schedule on the new horizon.  Passing
+    # ``resume_step - 1`` makes the scheduler's initial step land exactly on
+    # ``resume_step`` after its constructor advances once.
+    scheduler = _make_scheduler(
+        config,
+        optimizer,
+        total_steps,
+        last_epoch=resume_step - 1 if resume_step > 0 else -1,
+    )
+    step = resume_step
 
     if resume_payload is not None and phase_index == 0:
         if resume_payload.get("optimizer") and config.save_optimizer:
-            optimizer.load_state_dict(resume_payload["optimizer"])
-        if resume_payload.get("scheduler") and config.save_optimizer:
-            scheduler.load_state_dict(resume_payload["scheduler"])
-        step = int(resume_payload.get("step", 0))
-        logger(f"resume: step={step}")
+            try:
+                optimizer.load_state_dict(resume_payload["optimizer"])
+            except (ValueError, KeyError) as exc:
+                logger(f"resume: optimizer state ignored ({exc})")
+        logger(f"resume: step={step} (scheduler restarted on the new horizon)")
 
     eval_every = phase.eval_every if phase.eval_every is not None else config.eval_every
     save_every = phase.save_every if phase.save_every is not None else config.save_every
@@ -361,6 +392,7 @@ def _train_phase(
     last_loss = None
     fixed_batches: list[dict] | None = None
     phase_eval = None
+    history: list[dict[str, Any]] = []
     start = time.time()
 
     for epoch in itertools.count(1):
@@ -390,17 +422,29 @@ def _train_phase(
 
             if config.log_every and step % config.log_every == 0:
                 elapsed = time.time() - start
+                record = {
+                    "step": step,
+                    "train_loss": last_loss,
+                    "train_ppl": math.exp(min(last_loss, 20)),
+                    "lr": scheduler.get_last_lr()[0],
+                    "step_per_s": step / max(elapsed, 1e-9),
+                }
+                _record_history(out_dir, history, record)
                 logger(
                     f"step {step}/{phase.max_steps} | loss {last_loss:.4f} "
-                    f"| ppl {math.exp(min(last_loss, 20)):.2f} "
-                    f"| lr {scheduler.get_last_lr()[0]:.2e} "
-                    f"| {step / max(elapsed, 1e-9):.2f} step/s"
+                    f"| ppl {record['train_ppl']:.2f} "
+                    f"| lr {record['lr']:.2e} "
+                    f"| {record['step_per_s']:.2f} step/s"
                 )
 
             if eval_every and step % eval_every == 0:
                 phase_eval = _evaluate(
                     model, val_loader, config, logger, max_batches=config.eval_batches
                 )
+                if phase_eval is not None:
+                    _record_history(
+                        out_dir, history, {"step": step, "eval": phase_eval}
+                    )
 
             if save_every and step % save_every == 0:
                 _save_checkpoint(
@@ -433,17 +477,10 @@ def _train_phase(
                     "steps": step,
                     "last_loss": last_loss,
                     "val": phase_eval,
+                    "history": history,
                 }
 
         logger(f"epoch {epoch} terminé ({step} steps)")
-        if phase.max_steps == 0:
-            return {
-                "phase": phase.name,
-                "index": phase_index,
-                "steps": 0,
-                "last_loss": None,
-                "val": None,
-            }
 
 
 # ---------------------------------------------------------------------------

@@ -101,9 +101,36 @@ def test_dry_run_writes_manifest_without_checkpoint(tmp_path: Path) -> None:
     assert (result.run_dir / "manifest.json").exists()
 
 
+def test_history_is_recorded(tmp_path: Path) -> None:
+    result = _run(tmp_path, eval_every=1, log_every=1)
+    history = result.metrics["phases"][0]["history"]
+    assert any("eval" in record for record in history)
+    assert any("train_loss" in record for record in history)
+    metrics_path = result.run_dir / "metrics.jsonl"
+    assert metrics_path.exists()
+    lines = metrics_path.read_text(encoding="utf-8").strip().splitlines()
+    assert len(lines) == len(history)
+
+
 def test_lora_is_explicitly_not_implemented(tmp_path: Path) -> None:
     with pytest.raises(NotImplementedError, match="LoRA"):
         _run(tmp_path, lora=True)
+
+
+def test_resume_extends_steps(tmp_path: Path) -> None:
+    first = _run(
+        tmp_path / "first",
+        save_optimizer=True,
+        phases=(Phase(name="lm", objective="continuation", max_steps=2),),
+    )
+    resumed = _run(
+        tmp_path / "resumed",
+        resume_from=str(first.checkpoint),
+        mode="train",
+        phases=(Phase(name="lm", objective="continuation", max_steps=4),),
+    )
+    assert resumed.metrics["phases"][0]["steps"] == 4
+    assert resumed.checkpoint is not None and resumed.checkpoint.exists()
 
 
 def test_presets() -> None:
@@ -126,8 +153,18 @@ def test_config_manifest_roundtrip() -> None:
     assert restored.init_components == config.init_components
 
 
-@pytest.mark.parametrize("name", ["prefix_only", "prefix_lora", "capacity_recon"])
-def test_config_files_load(name: str) -> None:
+@pytest.mark.parametrize(
+    ("name", "variant"),
+    [
+        ("prefix_only", "prefix_only"),
+        ("prefix_lora", "prefix_lora"),
+        ("capacity_recon", "capacity_recon"),
+        ("prefix_only_mid2048", "prefix_only"),
+        ("prefix_only_mid2048_2000", "prefix_only"),
+        ("prefix_only_mid5120", "prefix_only"),
+    ],
+)
+def test_config_files_load(name: str, variant: str) -> None:
     path = (
         Path(__file__).resolve().parents[1]
         / "experiments"
@@ -136,5 +173,5 @@ def test_config_files_load(name: str) -> None:
         / f"{name}.json"
     )
     config = RunConfig(**json.loads(path.read_text(encoding="utf-8")))
-    assert config.variant == name
+    assert config.variant == variant
     assert config.phases

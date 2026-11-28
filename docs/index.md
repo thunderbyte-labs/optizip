@@ -8,6 +8,7 @@
 - [`experiments/qwen38_hierarchical/progress.md`](experiments/qwen38_hierarchical/progress.md) — journal historique de Stage A.
 - [`experiments/qwen38_hierarchical/prefix_only_plan.md`](experiments/qwen38_hierarchical/prefix_only_plan.md) — plan historique de Stage A.
 - [`experiments/qwen38_hierarchical/refactor_verification.md`](experiments/qwen38_hierarchical/refactor_verification.md) — preuve de non-régression sur le 27B.
+- [`tests_report.md`](tests_report.md) — rapport des tests effectués et restants.
 
 Expériences 01 et 02 :
 
