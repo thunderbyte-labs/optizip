@@ -24,3 +24,8 @@ compare-ppl:
 	$(PY) scripts/compare_ppl.py \
 		--legacy-log experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/train.log \
 		--metrics experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid2048/metrics.jsonl
+
+backfill-1024:
+	$(PY) scripts/backfill_legacy_metrics.py \
+		--log experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/train.log \
+		--output experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/metrics.jsonl

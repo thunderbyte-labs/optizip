@@ -10,6 +10,7 @@ import pytest
 from optizip.report import (
     compare_ppl,
     compressor_ppl_by_step,
+    legacy_history,
     load_metrics_history,
     parse_legacy_train_log,
 )
@@ -20,15 +21,21 @@ def test_parse_legacy_train_log(tmp_path: Path) -> None:
     log.write_text(
         "\n".join(
             [
-                "2026-01-01 | step 100/1000 | loss 2.0 | ppl 7.5",
+                "2026-01-01 | step 100/1000 | loss 2.0 | ppl 7.5 | lr 1.00e-04 | 0.10 step/s",
                 "2026-01-01 |   val loss 2.05 | ppl 7.77",
-                "2026-01-01 | step 200/1000 | loss 2.1 | ppl 8.0",
+                "2026-01-01 | step 200/1000 | loss 2.1 | ppl 8.0 | lr 9.00e-05 | 0.10 step/s",
                 "2026-01-01 |   val loss 2.02 | ppl 7.54",
             ]
         ),
         encoding="utf-8",
     )
     assert parse_legacy_train_log(log) == {100: 7.77, 200: 7.54}
+
+    records = legacy_history(log, continuation_tokens=128, eval_batches=8)
+    assert [record["step"] for record in records] == [100, 100, 200, 200]
+    assert records[0]["train_loss"] == 2.0
+    assert records[1]["eval"]["compressor"]["ppl"] == 7.77
+    assert records[1]["eval"]["compressor"]["n_tokens"] == 1024
 
 
 def test_compare_ppl(tmp_path: Path) -> None:

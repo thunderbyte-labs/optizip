@@ -8,6 +8,10 @@ from pathlib import Path
 from typing import Any
 
 _STEP_RE = re.compile(r"step (\d+)/\d+")
+_TRAIN_RE = re.compile(
+    r"step (\d+)/\d+ \| loss ([\d.]+) \| ppl ([\d.]+) \| "
+    r"lr ([\d.eE+-]+) \| ([\d.]+) step/s"
+)
 _VAL_RE = re.compile(r"val loss ([\d.]+) \| ppl ([\d.]+)")
 
 
@@ -23,6 +27,49 @@ def parse_legacy_train_log(path: str | Path) -> dict[int, float]:
         if val_match and current_step is not None:
             values[current_step] = float(val_match.group(2))
     return values
+
+
+def legacy_history(
+    path: str | Path,
+    *,
+    continuation_tokens: int = 128,
+    eval_batches: int = 8,
+) -> list[dict[str, Any]]:
+    """Convert a pre-refactor ``train.log`` into ``metrics.jsonl`` records."""
+    records: list[dict[str, Any]] = []
+    current_step: int | None = None
+    for line in Path(path).read_text(encoding="utf-8").splitlines():
+        train_match = _TRAIN_RE.search(line)
+        if train_match:
+            current_step = int(train_match.group(1))
+            records.append(
+                {
+                    "step": current_step,
+                    "train_loss": float(train_match.group(2)),
+                    "train_ppl": float(train_match.group(3)),
+                    "lr": float(train_match.group(4)),
+                    "step_per_s": float(train_match.group(5)),
+                    "source": "legacy_train_log",
+                }
+            )
+            continue
+
+        val_match = _VAL_RE.search(line)
+        if val_match and current_step is not None:
+            records.append(
+                {
+                    "step": current_step,
+                    "eval": {
+                        "compressor": {
+                            "mean_nll": float(val_match.group(1)),
+                            "ppl": float(val_match.group(2)),
+                            "n_tokens": eval_batches * continuation_tokens,
+                        }
+                    },
+                    "source": "legacy_train_log",
+                }
+            )
+    return records
 
 
 def load_metrics_history(path: str | Path) -> list[dict[str, Any]]:

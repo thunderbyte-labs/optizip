@@ -117,6 +117,22 @@ def test_lora_is_explicitly_not_implemented(tmp_path: Path) -> None:
         _run(tmp_path, lora=True)
 
 
+def test_resume_extends_steps(tmp_path: Path) -> None:
+    first = _run(
+        tmp_path / "first",
+        save_optimizer=True,
+        phases=(Phase(name="lm", objective="continuation", max_steps=2),),
+    )
+    resumed = _run(
+        tmp_path / "resumed",
+        resume_from=str(first.checkpoint),
+        mode="train",
+        phases=(Phase(name="lm", objective="continuation", max_steps=4),),
+    )
+    assert resumed.metrics["phases"][0]["steps"] == 4
+    assert resumed.checkpoint is not None and resumed.checkpoint.exists()
+
+
 def test_presets() -> None:
     assert prefix_only().variant == "prefix_only"
     assert prefix_only().n_blocks == 3

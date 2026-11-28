@@ -78,15 +78,20 @@ def main() -> int:
     for record in evals:
         step = record["step"]
         values = record["eval"]
-        tokens = values[modes[0]]["n_tokens"]
-        row = " | ".join(_fmt(values[mode]["ppl"]) for mode in modes)
+        tokens = next(
+            (values[mode]["n_tokens"] for mode in modes if mode in values), 0
+        )
+        row = " | ".join(
+            _fmt(values[mode]["ppl"] if mode in values else None) for mode in modes
+        )
         print(f"{step:>4} | {row} | {tokens:>6}")
 
     if final:
         print()
         print("final (50 batches) :")
         for mode in modes:
-            print(f"  {mode:>12}: PPL {_fmt(final[mode]['ppl'])}")
+            if mode in final:
+                print(f"  {mode:>12}: PPL {_fmt(final[mode]['ppl'])}")
 
     if args.compare:
         reference = json.loads(Path(args.compare).read_text(encoding="utf-8"))
@@ -96,7 +101,7 @@ def main() -> int:
         target = final or (evals[-1]["eval"] if evals else None)
         if target:
             for mode in modes:
-                if mode in reference:
+                if mode in reference and mode in target:
                     delta = target[mode]["ppl"] - reference[mode]["ppl"]
                     print(
                         f"  {mode:>12}: {_fmt(target[mode]['ppl'])} "
