@@ -112,11 +112,6 @@ def test_history_is_recorded(tmp_path: Path) -> None:
     assert len(lines) == len(history)
 
 
-def test_lora_is_explicitly_not_implemented(tmp_path: Path) -> None:
-    with pytest.raises(NotImplementedError, match="LoRA"):
-        _run(tmp_path, lora=True)
-
-
 def test_resume_extends_steps(tmp_path: Path) -> None:
     first = _run(
         tmp_path / "first",
@@ -162,6 +157,9 @@ def test_config_manifest_roundtrip() -> None:
         ("prefix_only_mid2048", "prefix_only"),
         ("prefix_only_mid2048_2000", "prefix_only"),
         ("prefix_only_mid5120", "prefix_only"),
+        ("prefix_only_mid5120_3000", "prefix_only"),
+        ("eval_mid5120_seed0", "prefix_only"),
+        ("prefix_lora_smoke", "prefix_lora"),
     ],
 )
 def test_config_files_load(name: str, variant: str) -> None:

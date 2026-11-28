@@ -54,18 +54,28 @@ def prefix_only(**overrides) -> RunConfig:
 def prefix_lora(**overrides) -> RunConfig:
     """Former Stage B: prefix + LoRA on the first backbone layers.
 
-    ``init_from`` should point at a ``prefix_only`` checkpoint.  LoRA itself is
-    not implemented yet; this preset documents the intended parameterisation.
+    ``init_from`` should point at a ``prefix_only`` checkpoint.  Qwen3.8 mixes
+    linear and full attention, so the default targets cover both families.
     """
     return replace(
         base_config(),
         variant="prefix_lora",
         run_name="lora6_r16_run1",
+        mid_channels=5120,
         lora=True,
         lora_layers=6,
         lora_rank=16,
         lora_alpha=32,
-        lr_prefix=2e-5,
+        lora_targets=(
+            "q_proj",
+            "k_proj",
+            "v_proj",
+            "o_proj",
+            "in_proj_qkv",
+            "in_proj_z",
+            "out_proj",
+        ),
+        lr_prefix=1e-5,
         lr_lora=1e-4,
         phases=(Phase(name="lm", objective="continuation", max_steps=2000),),
         **overrides,

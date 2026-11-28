@@ -1,10 +1,10 @@
 {
   "family": "qwen38_hierarchical",
   "variant": "prefix_lora",
-  "run_name": "lora6_r16_run1",
+  "run_name": "lora6_r16_mid5120_run1",
   "seed": 42,
   "mode": "train_eval",
-  "init_from": null,
+  "init_from": "experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid5120_3000/checkpoint.pt",
   "init_components": [
     "prefix"
   ],
@@ -22,7 +22,7 @@
   "hidden": null,
   "n_blocks": 3,
   "kernel_size": 5,
-  "mid_channels": 1024,
+  "mid_channels": 5120,
   "use_projector": true,
   "projector_mid": null,
   "use_separator": true,
@@ -36,7 +36,10 @@
     "q_proj",
     "k_proj",
     "v_proj",
-    "o_proj"
+    "o_proj",
+    "in_proj_qkv",
+    "in_proj_z",
+    "out_proj"
   ],
   "lora_include_ffn": false,
   "phases": [
@@ -66,7 +69,7 @@
   "pin_memory": false,
   "batch_size": 1,
   "grad_accum": 4,
-  "lr_prefix": 2e-05,
+  "lr_prefix": 1e-05,
   "lr_projector": null,
   "lr_separator": null,
   "lr_lora": 0.0001,
@@ -87,7 +90,7 @@
     "meanpool",
     "full"
   ],
-  "eval_every": 100,
+  "eval_every": 250,
   "eval_batches": 8,
   "eval_max_batches": 50,
   "eval_batch_size": 1,
@@ -103,8 +106,8 @@
   "use_wandb": false,
   "wandb_project": null,
   "artifact_root": "/shared/optizip-shared/artifacts",
-  "output_dir": null,
-  "save_optimizer": true,
+  "output_dir": "experiments/03_qwen38_hierarchical/prefix_lora/outputs/lora6_r16_mid5120_run1",
+  "save_optimizer": false,
   "save_full_bundle": true,
   "record_git_sha": true,
   "backbone_factory": null,

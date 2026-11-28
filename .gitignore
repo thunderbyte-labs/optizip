@@ -8,3 +8,5 @@ checkpoints
 artifacts/
 experiments/03_qwen38_hierarchical/prefix_only/outputs/
 experiments/03_qwen38_hierarchical/prefix_only/logs/
+experiments/03_qwen38_hierarchical/prefix_lora/outputs/
+experiments/03_qwen38_hierarchical/prefix_lora/logs/

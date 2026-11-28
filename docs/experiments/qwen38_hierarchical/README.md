@@ -8,7 +8,7 @@ des **presets** de `RunConfig`, pas des codebases séparées.
 | Nom historique | Variante | Objectif | Statut |
 |---|---|---|---|
 | Stage A | `prefix_only` | entraîner encodeur + projecteur + séparateur | ✅ run de référence terminé |
-| Stage B | `prefix_lora` | ajouter un LoRA décodeur sur les premiers layers | 🟡 seam prêt, LoRA à implémenter |
+| Stage B | `prefix_lora` | ajouter un LoRA décodeur sur les premiers layers | ✅ implémenté (run à lancer) |
 | Stage C | `capacity_recon` | encodeur 2048 + warm-up reconstruction puis CE | ✅ pipeline supporté |
 
 ## Point d'entrée
@@ -18,7 +18,7 @@ from optizip.presets import prefix_only, prefix_lora, capacity_recon
 from optizip.run import run
 
 run(prefix_only())
-# run(prefix_lora())      # NotImplementedError tant que LoRA n'est pas codé
+run(prefix_lora())
 run(capacity_recon())
 ```
 
@@ -70,8 +70,15 @@ learning/.venv-learning/bin/python -m optizip.run \
   --config experiments/03_qwen38_hierarchical/configs/prefix_only_mid2048_2000.json
 ```
 
-Pour 3 000 steps, copier ce JSON et changer `phases[0].max_steps`, `run_name`
-et `output_dir`.
+Prolongation du run 5120 (1 000 → 3 000 steps, +2 000) :
+
+```bash
+learning/.venv-learning/bin/python -m optizip.run \
+  --config experiments/03_qwen38_hierarchical/configs/prefix_only_mid5120_3000.json
+```
+
+Pour un autre horizon, copier ce JSON et changer `phases[0].max_steps`,
+`run_name` et `output_dir`.
 
 Équivalent Python :
 
@@ -115,6 +122,9 @@ capacity_recon (2048)  ──> phase recon ──> phase lm
 ```
 
 - `prefix_lora` doit partir d'un checkpoint `prefix_only` de même spec.
+- Le prefix et le LoRA sont sauvegardés ensemble dans le bundle, et les
+  adapters seuls dans `lora_adapters.pt` / `lora_adapters_final.pt`; pour
+  évaluer le prefix seul, recharger le bundle avec `lora=false`.
 - `capacity_recon` change la capacité de l'encodeur : on ne peut pas charger
   l'encodeur d'un run 1024 dans un run 2048. Démarrer à zéro (ou ne charger
   que le projecteur) ; `strict_spec=True` refuse le mélange.

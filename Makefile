@@ -25,6 +25,7 @@ compare-ppl:
 		--column '1024=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_run1/train.log' \
 		--column '2048=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid2048/metrics.jsonl' \
 		--column '5120=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid5120/metrics.jsonl' \
+		--column '5120ext=experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_mid5120_3000/metrics.jsonl' \
 		--delta-from 1024
 
 backfill-1024:

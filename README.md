@@ -21,7 +21,7 @@ Trois variantes, **un seul** point d'entrée `run_experiment` :
 | Nom historique | Variante | Ce qui est entraîné |
 |---|---|---|
 | Stage A | `prefix_only` | encodeur + projecteur + séparateur, LM gelé |
-| Stage B | `prefix_lora` | idem + LoRA décodeur (préparé, pas encore implémenté) |
+| Stage B | `prefix_lora` | idem + LoRA décodeur (6 premières couches, hybride) |
 | Stage C | `capacity_recon` | encodeur plus large + warm-up reconstruction, puis CE |
 
 Résultat de référence (`prefix_only`, 8×, bottleneck 1024, 1 000 steps) :

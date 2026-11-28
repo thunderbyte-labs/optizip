@@ -23,12 +23,19 @@ from transformers import (
 
 from optizip.data import JsonlTextDataset, collate
 from optizip.eval import evaluate_prefix_modes
-from optizip.models import AdapterSpec, QwenPrefixLM, apply_adapters, load_backbone
+from optizip.models import (
+    AdapterSpec,
+    QwenPrefixLM,
+    apply_adapters,
+    load_backbone,
+)
 from optizip.train.bundle import (
+    load_lora_state as load_lora_component,
     load_payload,
     load_prefix_state,
     save_bundle,
     save_legacy_compressor,
+    save_lora_adapters,
     spec_from_payload,
 )
 from optizip.train.objectives import compute_loss
@@ -79,20 +86,19 @@ def _load_tokenizer(config: RunConfig):
     )
 
 
+def _adapter_spec(config: RunConfig) -> AdapterSpec:
+    return AdapterSpec(
+        enabled=config.lora,
+        rank=config.lora_rank,
+        alpha=config.lora_alpha,
+        dropout=config.lora_dropout,
+        layers=config.lora_layers,
+        targets=tuple(config.lora_targets),
+        include_ffn=config.lora_include_ffn,
+    )
+
+
 def _build_model(config: RunConfig, logger: _Logger) -> QwenPrefixLM:
-    if config.lora:
-        apply_adapters(
-            None,
-            AdapterSpec(
-                enabled=True,
-                rank=config.lora_rank,
-                alpha=config.lora_alpha,
-                dropout=config.lora_dropout,
-                layers=config.lora_layers,
-                targets=config.lora_targets,
-                include_ffn=config.lora_include_ffn,
-            ),
-        )
     if config.compile:
         logger("compile=True demandé ; non appliqué dans cette version")
 
@@ -127,7 +133,26 @@ def _build_model(config: RunConfig, logger: _Logger) -> QwenPrefixLM:
         raise ValueError(
             f"config.hidden={config.hidden} != backbone hidden={model.hidden}"
         )
+    if config.lora:
+        spec = _adapter_spec(config)
+        n_modules = apply_adapters(model.backbone, spec)
+        model._adapter_spec = spec  # type: ignore[attr-defined]
+        logger(
+            f"lora: {n_modules} modules wrapped | rank={spec.rank} "
+            f"alpha={spec.alpha} layers={spec.layer_indices()} "
+            f"targets={spec.effective_targets()}"
+        )
     return model
+
+
+def _spec_matches(stored: AdapterSpec, current: AdapterSpec) -> bool:
+    return (
+        stored.rank == current.rank
+        and stored.alpha == current.alpha
+        and stored.dropout == current.dropout
+        and stored.layer_indices() == current.layer_indices()
+        and stored.effective_targets() == current.effective_targets()
+    )
 
 
 def _load_checkpoint(
@@ -150,6 +175,23 @@ def _load_checkpoint(
             )
     model.compressor.load_state_dict(state)
     logger(f"{label}: loaded prefix from {path}")
+
+    if config.lora:
+        lora_state, lora_spec_data = load_lora_component(payload)
+        if lora_state is None:
+            logger(f"{label}: no LoRA component in {path}; adapters start at zero")
+        else:
+            if lora_spec_data is not None and config.strict_spec:
+                stored = AdapterSpec.from_dict({**lora_spec_data, "enabled": True})
+                current = _adapter_spec(config)
+                if not _spec_matches(stored, current):
+                    raise ValueError(
+                        f"{label}: LoRA spec differs from the current config.\n"
+                        f"  checkpoint={stored.to_dict()}\n  current={current.to_dict()}\n"
+                        f"Use strict_spec=False to load anyway (shapes must still match)."
+                    )
+            model.load_lora_state_dict(lora_state)
+            logger(f"{label}: loaded LoRA adapters from {path}")
     return payload
 
 
@@ -239,20 +281,19 @@ def _save_checkpoint(
     final: bool = False,
 ) -> Path:
     path = out_dir / (name or f"checkpoint_step_{step:06d}.pt")
-    save_bundle(
-        path,
-        prefix=model.compressor,
-        spec=model.compressor.spec,
-        config=config.to_manifest(),
-        optimizer=optimizer if config.save_optimizer else None,
-        scheduler=scheduler if config.save_optimizer else None,
-        step=step,
-        phase=phase.name,
-        lineage={"init_from": config.init_from, "resume_from": config.resume_from},
-    )
-    if final:
+
+    components: dict[str, Any] = {"prefix": model.compressor.state_dict()}
+    adapter_spec = None
+    lora_state = None
+    spec_obj = getattr(model, "_adapter_spec", None)
+    if spec_obj is not None:
+        lora_state = model.lora_state_dict()
+        adapter_spec = spec_obj.to_dict()
+        components["lora"] = lora_state
+
+    def _save(target: Path) -> None:
         save_bundle(
-            out_dir / "checkpoint.pt",
+            target,
             prefix=model.compressor,
             spec=model.compressor.spec,
             config=config.to_manifest(),
@@ -260,12 +301,30 @@ def _save_checkpoint(
             scheduler=scheduler if config.save_optimizer else None,
             step=step,
             phase=phase.name,
+            components=components,
+            adapter_spec=adapter_spec,
             lineage={"init_from": config.init_from, "resume_from": config.resume_from},
         )
+
+    _save(path)
+    if final:
+        _save(out_dir / "checkpoint.pt")
+        if lora_state is not None:
+            save_lora_adapters(
+                out_dir / "lora_adapters_final.pt",
+                state=lora_state,
+                spec=adapter_spec,
+            )
         save_legacy_compressor(
             out_dir / "compressor_final.pt",
             prefix=model.compressor,
             spec=model.compressor.spec,
+        )
+    if lora_state is not None:
+        save_lora_adapters(
+            out_dir / "lora_adapters.pt",
+            state=lora_state,
+            spec=adapter_spec,
         )
     logger(f"checkpoint -> {path}")
     return path
@@ -427,7 +486,7 @@ def _train_phase(
                     "train_loss": last_loss,
                     "train_ppl": math.exp(min(last_loss, 20)),
                     "lr": scheduler.get_last_lr()[0],
-                    "step_per_s": step / max(elapsed, 1e-9),
+                    "step_per_s": (step - resume_step) / max(elapsed, 1e-9),
                 }
                 _record_history(out_dir, history, record)
                 logger(
@@ -529,11 +588,6 @@ def _write_manifest(
 
 
 def run(config: RunConfig) -> RunResult:
-    if config.lora:
-        raise NotImplementedError(
-            "LoRA (prefix_lora) is prepared but not implemented yet; "
-            "run prefix_only or capacity_recon."
-        )
     if config.init_from and config.resume_from:
         raise ValueError("init_from and resume_from are mutually exclusive")
     if config.bootstrap_samples:

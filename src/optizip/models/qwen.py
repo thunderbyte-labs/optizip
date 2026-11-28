@@ -132,11 +132,12 @@ class QwenPrefixLM(nn.Module):
         return self.compressor
 
     # ------------------------------------------------------------------ utils
-    def assert_backbone_frozen(self, allowed_prefixes: tuple[str, ...] = ("lora_",)) -> None:
+    def assert_backbone_frozen(self, allowed_tokens: tuple[str, ...] = ("lora_",)) -> None:
         trainable = [
             name
             for name, p in self.backbone.named_parameters()
-            if p.requires_grad and not name.startswith(allowed_prefixes)
+            if p.requires_grad
+            and not any(token in name for token in allowed_tokens)
         ]
         if trainable:
             raise RuntimeError(f"backbone non gelé: {trainable[:5]}…")
@@ -156,6 +157,16 @@ class QwenPrefixLM(nn.Module):
 
     def load_compressor_state_dict(self, state: dict) -> None:
         self.compressor.load_state_dict(state["compressor"])
+
+    def lora_state_dict(self) -> dict:
+        from .adapters import lora_state_dict
+
+        return lora_state_dict(self.backbone)
+
+    def load_lora_state_dict(self, state: dict) -> None:
+        from .adapters import load_lora_state
+
+        load_lora_state(self.backbone, state)
 
     def train(self, mode: bool = True):
         super().train(mode)
