@@ -16,3 +16,6 @@ verify: test-fast test-exp2
 
 test-gpu:
 	$(PY) -m pytest -q -m gpu
+
+report:
+	$(PY) scripts/report_run.py $(RUN)
