@@ -4,10 +4,6 @@ Optical Preprocessing Microservice (pur)
 Cible : hera (ROCm 7.2) – 1× RDNA 4 (9070 XT)
 DeepEncoder V2 (multi-crop) → OpticalAdapter → prompt_embeds base64
 """
-import sys
-from pathlib import Path
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import os
 import io
 import time
@@ -22,7 +18,7 @@ import torch
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from pydantic import BaseModel
 from PIL import Image
-from models.optical_adapter import OpticalAdapter
+from optizip.adapters.optical import OpticalAdapter
 
 # ==============================================================================
 # Configuration – forcée pour hera (1 seul GPU)

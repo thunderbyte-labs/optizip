@@ -30,7 +30,7 @@ from transformers import (
 )
 from tqdm import tqdm
 
-from models.optical_adapter import OpticalAdapter
+from optizip.adapters.optical import OpticalAdapter
 
 os.environ.setdefault("CUDA_VISIBLE_DEVICES", "0")
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")

@@ -6,17 +6,19 @@ Utilise les tokens_896 pré-calculés (bypass DeepEncoder)
 
 import io
 import base64
-import sys
 from pathlib import Path
 
 import torch
 import requests
 
-# Racine du projet
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+# Racine du projet (robuste après déplacement de l'expérience)
+ROOT = next(
+    parent
+    for parent in Path(__file__).resolve().parents
+    if (parent / "pyproject.toml").exists()
+)
 
-from models.optical_adapter import OpticalAdapter
+from optizip.adapters.optical import OpticalAdapter
 
 # ============================================================
 # Config

@@ -276,7 +276,7 @@ def _config() -> dict:
 
 
 def _exp1_adapter() -> dict:
-    path = ROOT / "models" / "optical_adapter.py"
+    path = ROOT / "src" / "optizip" / "adapters" / "optical.py"
     spec = importlib.util.spec_from_file_location("optizip_exp1_optical_adapter", path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

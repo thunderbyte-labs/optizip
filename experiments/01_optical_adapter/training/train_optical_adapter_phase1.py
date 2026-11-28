@@ -26,7 +26,7 @@ dtype = torch.bfloat16
 # -------------------------------------------------------
 # Optical Adapter
 # -------------------------------------------------------
-from models.optical_adapter import OpticalAdapter
+from optizip.adapters.optical import OpticalAdapter
 
 # -------------------------------------------------------
 # Dataset (tokens pré-calculés + texte)

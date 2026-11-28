@@ -11,8 +11,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 
-# Experiment 1 directories, including the old root modules.
-EXP1_DIRS = ("models", "learning", "inference", "benchmarks", "data")
+EXP1_DIRS = (
+    "experiments/01_optical_adapter/training",
+    "experiments/01_optical_adapter/inference",
+    "experiments/01_optical_adapter/benchmarks",
+    "data",
+)
 
 
 def _excluded(path: Path) -> bool:
