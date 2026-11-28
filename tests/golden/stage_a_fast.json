@@ -274,7 +274,7 @@
       "n_blocks": 3,
       "no_separator": false,
       "num_workers": 0,
-      "output_dir": "stage_a/outputs/run",
+      "output_dir": "experiments/03_qwen38_hierarchical/prefix_only/outputs/run",
       "overfit_batches": 0,
       "save_every": 200,
       "seed": 42,

@@ -19,8 +19,8 @@ import torch.nn as nn
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "src"
-STAGE_A = ROOT / "stage_a"
-for _path in (ROOT, SRC, STAGE_A):
+PREFIX_ONLY = ROOT / "experiments" / "03_qwen38_hierarchical" / "prefix_only"
+for _path in (ROOT, SRC, PREFIX_ONLY):
     if str(_path) not in sys.path:
         sys.path.insert(0, str(_path))
 

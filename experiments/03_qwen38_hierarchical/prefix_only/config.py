@@ -7,7 +7,7 @@ import argparse
 from wrapper import DEFAULT_MODEL
 
 
-def build_argparser(prog: str = "stage_a") -> argparse.ArgumentParser:
+def build_argparser(prog: str = "prefix_only") -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog=prog)
     # Modèle
     p.add_argument("--model", default=str(DEFAULT_MODEL))
@@ -27,7 +27,7 @@ def build_argparser(prog: str = "stage_a") -> argparse.ArgumentParser:
     p.add_argument("--num-workers", type=int, default=0)
     p.add_argument("--shuffle-buffer", type=int, default=1000)
     # Entraînement
-    p.add_argument("--output-dir", default="stage_a/outputs/run")
+    p.add_argument("--output-dir", default="experiments/03_qwen38_hierarchical/prefix_only/outputs/run")
     p.add_argument("--batch-size", type=int, default=1)
     p.add_argument("--grad-accum", type=int, default=1)
     p.add_argument("--lr", type=float, default=1e-4)

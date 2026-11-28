@@ -21,7 +21,7 @@ entraînés.
 
 ```bash
 VENV=~/Documents/optizip/learning/.venv-learning   # torch 2.13 cu130, transformers 5.14.1
-bash stage_a/install.sh                            # ajoute compressed-tensors
+bash experiments/03_qwen38_hierarchical/prefix_only/install.sh                            # ajoute compressed-tensors
 ```
 
 ## Commandes
@@ -30,26 +30,26 @@ bash stage_a/install.sh                            # ajoute compressed-tensors
 cd ~/Documents/optizip
 
 # 0. Spike de chargement (go/no-go)
-$VENV/bin/python stage_a/spike_load.py --forward-only --seq-len 64
+$VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/spike_load.py --forward-only --seq-len 64
 
 # 1. Test de pipeline (overfit 1 batch, ~50 steps)
-$VENV/bin/python stage_a/train_lm.py \
+$VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/train_lm.py \
   --n-blocks 2 --max-steps 50 --overfit-batches 1 \
   --context-tokens 512 --continuation-tokens 128 \
-  --output-dir stage_a/outputs/overfit
+  --output-dir experiments/03_qwen38_hierarchical/prefix_only/outputs/overfit
 
 # 2. Run court (8x, contexte 2048)
-$VENV/bin/python stage_a/train_lm.py \
+$VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/train_lm.py \
   --n-blocks 3 --max-steps 500 --context-tokens 2048 --continuation-tokens 256 \
   --batch-size 1 --grad-accum 8 --gradient-checkpointing \
   --data /shared/articles_part_a.jsonl \
-  --output-dir stage_a/outputs/lm_8x_short
+  --output-dir experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_short
 
 # 3. Évaluation vs baselines
 for m in compressor truncation meanpool full; do
-  $VENV/bin/python stage_a/eval.py --model <snapshot> --data <val.jsonl> \
-    --mode $m --n-blocks 3 --checkpoint stage_a/outputs/lm_8x_short/compressor_final.pt \
-    --output stage_a/outputs/eval_$m.json
+  $VENV/bin/python experiments/03_qwen38_hierarchical/prefix_only/eval.py --model <snapshot> --data <val.jsonl> \
+    --mode $m --n-blocks 3 --checkpoint experiments/03_qwen38_hierarchical/prefix_only/outputs/lm_8x_short/compressor_final.pt \
+    --output experiments/03_qwen38_hierarchical/prefix_only/outputs/eval_$m.json
 done
 ```
 

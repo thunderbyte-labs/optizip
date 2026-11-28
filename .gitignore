@@ -6,5 +6,5 @@ __pycache__/
 checkpoints
 .venv*
 artifacts/
-stage_a/outputs/
-stage_a/logs/
+experiments/03_qwen38_hierarchical/prefix_only/outputs/
+experiments/03_qwen38_hierarchical/prefix_only/logs/
